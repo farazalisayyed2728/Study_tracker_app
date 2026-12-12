@@ -58,4 +58,42 @@
   </div>
   {% endfor %}
 </div>
+
+<section class="section-heading career-section-heading">
+  <div>
+    <p class="eyebrow">YOUR NEXT STEP</p>
+    <h2>Career goals <span class="goal-count">{{ career_goals|length }}</span></h2>
+  </div>
+  <a href="{% url 'create_career_goal' %}" class="secondary-button">+ Create career goal</a>
+</section>
+
+<div class="goal-grid">
+  {% for goal in career_goals %}
+  <article class="goal-card career-card">
+    <div class="card-orb" aria-hidden="true"></div>
+    <div class="goal-card-content">
+      <div class="goal-card-top">
+        <span class="goal-symbol" aria-hidden="true">↗</span>
+        <span class="status-pill"><span></span> MONTHLY</span>
+      </div>
+      <p class="goal-dates">{{ goal.month|date:"F Y" }}</p>
+      <h3>Job search &amp; English</h3>
+      <div class="career-card-stats">
+        <span><strong>{{ goal.search_count }}</strong> searches</span>
+        <span><strong>{{ goal.application_count }}</strong> applications</span>
+      </div>
+      <a href="{% url 'career_goal_detail' goal.id %}" class="card-link">
+        Open career tracker <span aria-hidden="true">↗</span>
+      </a>
+    </div>
+  </article>
+  {% empty %}
+  <div class="empty-state career-empty">
+    <div class="empty-icon" aria-hidden="true">↗</div>
+    <h3>Make space for your next opportunity</h3>
+    <p>Track job searches, applications, responses, and daily English practice in a separate monthly goal.</p>
+    <a href="{% url 'create_career_goal' %}" class="secondary-button">Create a career goal</a>
+  </div>
+  {% endfor %}
+</div>
 {% endblock %}

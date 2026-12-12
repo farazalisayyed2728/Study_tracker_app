@@ -47,3 +47,7 @@ before considering any repair; do not delete or recreate the database.
 After configuring Vercel and applying the migration, redeploy and test the
 dashboard and a daily log. For local development, use the default SQLite
 database and run `python manage.py migrate`.
+
+The separate monthly career tracker is introduced by
+`track.0003_careergoal_englishpracticelog_jobapplication_and_more`. Apply it
+through the same release migration step before using the career-goal page.

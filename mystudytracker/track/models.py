@@ -2,6 +2,7 @@ from django.db import models
 from django.contrib.auth.models import User
 from django.core.validators import MinValueValidator, MaxValueValidator
 from django.core.exceptions import ValidationError
+from django.utils import timezone
 
 class StudyGoal(models.Model):
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='study_goals')
@@ -80,3 +81,107 @@ class DailyLog(models.Model):
                     f'{session}_not_studied':
                     'A session cannot be marked both studied and not studied.'
                 })
+
+
+class CareerGoal(models.Model):
+    user = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name='career_goals'
+    )
+    month = models.DateField()
+    english_daily_target = models.PositiveSmallIntegerField(
+        default=60,
+        validators=[MinValueValidator(1), MaxValueValidator(1440)]
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-month']
+        constraints = [
+            models.UniqueConstraint(
+                fields=['user', 'month'],
+                name='unique_career_goal_user_month'
+            )
+        ]
+
+    def __str__(self):
+        return f"Career goal - {self.month:%B %Y} ({self.user.username})"
+
+
+class JobSearchEntry(models.Model):
+    goal = models.ForeignKey(
+        CareerGoal,
+        on_delete=models.CASCADE,
+        related_name='search_entries'
+    )
+    searched_at = models.DateTimeField(auto_now_add=True)
+    notes = models.CharField(max_length=240, blank=True)
+
+    class Meta:
+        ordering = ['-searched_at']
+
+    def __str__(self):
+        return f"Job search - {self.searched_at:%Y-%m-%d %H:%M}"
+
+
+class JobApplication(models.Model):
+    class Status(models.TextChoices):
+        APPLIED = 'applied', 'Applied'
+        RESPONSE_RECEIVED = 'response_received', 'Response received'
+        SELECTED = 'selected', 'Selected'
+        REJECTED = 'rejected', 'Rejected'
+
+    goal = models.ForeignKey(
+        CareerGoal,
+        on_delete=models.CASCADE,
+        related_name='applications'
+    )
+    company = models.CharField(max_length=160)
+    role = models.CharField(max_length=160)
+    applied_at = models.DateTimeField(auto_now_add=True)
+    status = models.CharField(
+        max_length=20,
+        choices=Status.choices,
+        default=Status.APPLIED
+    )
+    response_notes = models.TextField(blank=True)
+    responded_at = models.DateTimeField(blank=True, null=True)
+
+    class Meta:
+        ordering = ['-applied_at']
+
+    def save(self, *args, **kwargs):
+        if self.status == self.Status.APPLIED:
+            self.responded_at = None
+        elif self.responded_at is None:
+            self.responded_at = timezone.now()
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f"{self.role} - {self.company}"
+
+
+class EnglishPracticeLog(models.Model):
+    goal = models.ForeignKey(
+        CareerGoal,
+        on_delete=models.CASCADE,
+        related_name='english_logs'
+    )
+    date = models.DateField()
+    minutes = models.PositiveSmallIntegerField(
+        default=60,
+        validators=[MaxValueValidator(1440)]
+    )
+
+    class Meta:
+        ordering = ['-date']
+        constraints = [
+            models.UniqueConstraint(
+                fields=['goal', 'date'],
+                name='unique_english_practice_goal_date'
+            )
+        ]
+
+    def __str__(self):
+        return f"English practice - {self.date:%Y-%m-%d} ({self.minutes} min)"

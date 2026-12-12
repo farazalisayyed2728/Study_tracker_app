@@ -1,0 +1,27 @@
+{% extends "track/base.html" %}
+{% block title %}New career goal · Studyspace{% endblock %}
+
+{% block content %}
+<section class="form-layout">
+  <a href="{% url 'dashboard' %}" class="back-link"><span aria-hidden="true">←</span> Back to workspace</a>
+  <div class="form-panel">
+    <div class="form-orb" aria-hidden="true">↗</div>
+    <p class="eyebrow">A SEPARATE MONTHLY TRACKER</p>
+    <h1>Build your<br /><span>next opportunity.</span></h1>
+    <p class="muted-copy">Keep job-search activity and English practice alongside your study goals, without mixing them together.</p>
+    <form method="post" class="goal-form">
+      {% csrf_token %}
+      {% if form.non_field_errors %}<div class="field-errors">{{ form.non_field_errors }}</div>{% endif %}
+      {% for field in form %}
+      <div class="form-field">
+        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}
+        {% if field.name == 'english_daily_target' %}<small>Default: 60 minutes each day.</small>{% endif %}
+        {% for error in field.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
+      </div>
+      {% endfor %}
+      <button type="submit" class="primary-button">Create career goal <span aria-hidden="true">↗</span></button>
+    </form>
+  </div>
+</section>
+{% endblock %}

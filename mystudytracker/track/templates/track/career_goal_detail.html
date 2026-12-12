@@ -1,0 +1,162 @@
+{% extends "track/base.html" %}
+{% block title %}Career goal · {{ goal.month|date:"F Y" }} · Studyspace{% endblock %}
+
+{% block content %}
+<header class="detail-heading">
+  <a href="{% url 'dashboard' %}" class="back-link"><span aria-hidden="true">←</span> All goals</a>
+  <p class="eyebrow">MONTHLY CAREER TRACKER</p>
+  <div class="detail-title-row">
+    <div>
+      <h1>Job search &amp; English</h1>
+      <p class="muted-copy">{{ goal.month|date:"F Y" }} · Daily English target: {{ goal.english_daily_target }} min</p>
+    </div>
+  </div>
+</header>
+
+<section class="career-stat-grid" aria-label="Monthly progress">
+  <article class="career-stat-card">
+    <span>JOB SEARCHES</span>
+    <strong>{{ search_entries|length }}</strong>
+    <small>Search sessions logged</small>
+  </article>
+  <article class="career-stat-card">
+    <span>APPLICATIONS</span>
+    <strong>{{ applications|length }}</strong>
+    <small>Companies applied to</small>
+  </article>
+  <article class="career-stat-card">
+    <span>ENGLISH PRACTICE</span>
+    <strong>{{ english_minutes }}<small> min</small></strong>
+    <small>{{ english_days_met }} days met the {{ goal.english_daily_target }} min target</small>
+  </article>
+</section>
+
+{% if can_log_activities %}
+<section class="career-action-grid">
+  <article class="tracker-panel career-action-panel">
+    <div class="tracker-caption">
+      <div><p class="eyebrow">JOB SEARCH</p><h2>Log a search</h2></div>
+      <p class="muted-copy">The time is recorded automatically.</p>
+    </div>
+    <form method="post" action="{% url 'add_job_search' goal.id %}" class="career-form">
+      {% csrf_token %}
+      <div class="form-field">
+        <label for="{{ search_form.notes.id_for_label }}">Search note <span>(optional)</span></label>
+        {{ search_form.notes }}
+      </div>
+      <button type="submit" class="primary-button">Log job search</button>
+    </form>
+  </article>
+
+  <article class="tracker-panel career-action-panel">
+    <div class="tracker-caption">
+      <div><p class="eyebrow">ENGLISH PRACTICE</p><h2>Record today's practice</h2></div>
+      <p class="muted-copy">Your daily target is {{ goal.english_daily_target }} minutes.</p>
+    </div>
+    <form method="post" action="{% url 'log_english_practice' goal.id %}" class="career-form career-inline-form">
+      {% csrf_token %}
+      <div class="form-field">
+        <label for="{{ english_form.date.id_for_label }}">Date</label>
+        {{ english_form.date }}
+      </div>
+      <div class="form-field">
+        <label for="{{ english_form.minutes.id_for_label }}">Minutes</label>
+        {{ english_form.minutes }}
+      </div>
+      <button type="submit" class="primary-button">Save practice</button>
+    </form>
+  </article>
+</section>
+
+<section class="tracker-panel career-application-panel">
+  <div class="tracker-caption">
+    <div><p class="eyebrow">APPLICATIONS</p><h2>Add an application</h2></div>
+    <p class="muted-copy">Keep the company, role, and response status together.</p>
+  </div>
+  <form method="post" action="{% url 'add_job_application' goal.id %}" class="career-form career-inline-form">
+    {% csrf_token %}
+    {% for field in application_form %}
+    <div class="form-field">
+      <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+      {{ field }}
+      {% for error in field.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
+    </div>
+    {% endfor %}
+    <button type="submit" class="primary-button">Add application</button>
+  </form>
+</section>
+{% else %}
+<p class="career-archive-note">This is an earlier month. Its activity is saved below; new entries are only added to the current month's goal.</p>
+{% endif %}
+
+<section class="tracker-panel career-history-panel">
+  <div class="tracker-caption">
+    <div><p class="eyebrow">SEARCH HISTORY</p><h2>Job searches</h2></div>
+  </div>
+  <div class="career-history-list">
+    {% for entry in search_entries %}
+    <article class="career-history-item">
+      <div><strong>{{ entry.notes|default:"Job search" }}</strong><small>{{ entry.searched_at|date:"M d, Y · g:i A" }}</small></div>
+      <span class="history-tag">SEARCHED</span>
+    </article>
+    {% empty %}
+    <p class="career-empty-copy">No job searches logged this month yet.</p>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="tracker-panel career-history-panel">
+  <div class="tracker-caption">
+    <div><p class="eyebrow">APPLICATION HISTORY</p><h2>Companies &amp; responses</h2></div>
+  </div>
+  <div class="table-responsive">
+    <table class="table tracker-table career-table align-middle">
+      <thead>
+        <tr><th scope="col">COMPANY / ROLE</th><th scope="col">APPLIED</th><th scope="col">STATUS &amp; RESPONSE</th></tr>
+      </thead>
+      <tbody>
+        {% for application in applications %}
+        <tr>
+          <td class="application-company">
+            <strong>{{ application.company }}</strong>
+            <span>{{ application.role }}</span>
+          </td>
+          <td class="application-date">{{ application.applied_at|date:"M d, Y · g:i A" }}</td>
+          <td>
+            <form method="post" action="{% url 'update_job_application' application.id %}" class="application-update-form">
+              {% csrf_token %}
+              <select name="status" class="form-control" aria-label="Application status for {{ application.company }}">
+                {% for value, label in application.Status.choices %}
+                <option value="{{ value }}" {% if application.status == value %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+              </select>
+              <input type="text" name="response_notes" value="{{ application.response_notes }}" class="form-control" placeholder="Response or interview notes" aria-label="Response notes for {{ application.company }}" />
+              <button type="submit" class="save-button">Save</button>
+              {% if application.responded_at %}<small class="responded-date">Response received {{ application.responded_at|date:"M d, Y · g:i A" }}</small>{% endif %}
+            </form>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="3" class="empty-table">No applications logged this month yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="tracker-panel career-history-panel">
+  <div class="tracker-caption">
+    <div><p class="eyebrow">ENGLISH PRACTICE</p><h2>Daily minutes</h2></div>
+  </div>
+  <div class="career-history-list">
+    {% for log in english_logs %}
+    <article class="career-history-item">
+      <div><strong>{{ log.date|date:"D, M d" }}</strong><small>{{ log.minutes }} minutes practiced</small></div>
+      {% if log.minutes >= goal.english_daily_target %}<span class="history-tag">TARGET MET</span>{% else %}<span class="history-tag history-tag-muted">IN PROGRESS</span>{% endif %}
+    </article>
+    {% empty %}
+    <p class="career-empty-copy">No English practice logged this month yet.</p>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}
